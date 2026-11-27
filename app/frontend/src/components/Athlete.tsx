@@ -202,7 +202,7 @@ function Athlete() {
   const [loadedProfileKey, setLoadedProfileKey] = useState<string | null>(null);
   const [matchData, setMatchData] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
-  const [reloading, setReloading] = useState(false)
+  const [reloading, setReloading] = useState(true)
   const [totalPages, setTotalPages] = useState(1)
   const [showAllMedals, setShowAllMedals] = useState(false);
   const [mediaCoverageOpen, setMediaCoverageOpen] = useState(true);
@@ -1005,7 +1005,9 @@ function Athlete() {
       {
         matchData.length === 0 && (
           <div className="notification mt-4">
-            {t("No matches found")}
+            {loading || reloading || !matchAthleteId
+              ? t("Loading matches...")
+              : t("No matches found")}
           </div>
         )
       }

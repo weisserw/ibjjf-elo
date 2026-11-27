@@ -10,6 +10,8 @@ The profile page shows identity and biography data, Instagram and BJJ Heroes
 links, a profile photo, country flag/note, current rating and belt, rank rows,
 upcoming registrations, media coverage, medals, team history, suspension
 warnings, rating history, and paginated matches for the selected Gi/No-Gi tab.
+An empty match list shows "Loading matches..." while the profile or matches
+are loading, then "No matches found" if the completed request has no rows.
 
 Admins can search for athletes, edit per-athlete profile fields, upload profile
 photos, manage media coverage links, edit medal places, find/import missing

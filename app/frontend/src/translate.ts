@@ -378,6 +378,7 @@ const translations = {
     "Our open class ranking uses a combination of weight and skill": "Nossa classificação do absoluto usa uma combinação de peso e nível técnico",
     "Rating over time": "Rating ao longo do tempo",
     "No matches found": "Nenhum resultado encontrado",
+    "Loading matches...": "Carregando lutas...",
     "Percentile": "Percentil",
     "Pctl": "Pctl",
     "Average": "Média",
