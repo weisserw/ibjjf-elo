@@ -3531,6 +3531,7 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
             ("timer_new_stopped_0212.jpg", "stopped", "2:12", [0, 2, 1, 2]),
             ("timer_new_stopped_0227.jpg", "stopped", "2:27", [0, 2, 2, 7]),
             ("timer_new_stopped_0309.jpg", "stopped", "3:09", [0, 3, 0, 9]),
+            ("timer_new_stopped_0043.jpg", "stopped", "0:43", [0, 0, 4, 3]),
         ):
             with self.subTest(fixture=fixture):
                 with text_ocr.Image.open(
@@ -3539,6 +3540,17 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
                     reading = reader.read(image.convert("RGB"))
                 self.assertEqual((reading.state, reading.value), (state, value))
                 self.assertEqual([p.digit for p in reading.predictions], digits)
+
+    def test_green_timer_repair_does_not_attach_video_below_zero(self):
+        text_ocr.validate_ocr_engines("fixed_digit", "none")
+        reader = text_ocr.TimerDigitReader()
+        with text_ocr.Image.open(
+            os.path.join(self.fixture_dir, "timer_new_0309.jpg")
+        ) as image:
+            reading = reader.read(image.convert("RGB"))
+        self.assertEqual((reading.state, reading.value), ("running", "3:09"))
+        self.assertEqual([p.digit for p in reading.predictions], [0, 3, 0, 9])
+        self.assertTrue(all(box[3] == 26 for box in reading.layout.digit_boxes))
 
     def test_timer_manifest_covers_all_fixtures_and_agrees_with_parser_cases(self):
         cases = self._timer_cases()

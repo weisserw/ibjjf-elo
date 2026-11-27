@@ -281,9 +281,9 @@ Relevant tests live in `app/tests/test_livestream_frame_text_scan.py`:
   invariance. `cases.json` remains the combined parser integration manifest and is
   checked against the score-only manifest. `timer_cases.json` golden-tests every
   timer fixture and is checked against both the fixture filesystem and combined
-  parser manifest. All 40 timer fixtures, including blank negatives, are checked
+  parser manifest. All 42 timer fixtures, including blank negatives, are checked
   at original size, with padding, at 0.75x/1.25x scale, and after JPEG compression
-  at qualities 75 and 90 (240 readings). Timer coverage also includes a non-digit
+  at qualities 75 and 90 (252 readings). Timer coverage also includes a non-digit
   structural negative case.
 - `LivestreamFrameTextScanAdminApiTestCase`: admin and worker JSON endpoint behavior.
 
@@ -350,8 +350,8 @@ Git history shows this area is sensitive to OCR edge cases and workflow/status h
   independent rejection stages; relaxing color alone could not fix all of them.
   Smaller serif timers in `timer_new_0351.jpg` and `timer_new_0459.jpg`
   need a bounded repair for a detached lower stroke of `5`: a small fragment
-  near the bottom of a taller digit is connected only when their horizontal
-  bounds nearly coincide and their ink pixels are close. This happens before
+  near the bottom of a taller digit is connected only when their bounds overlap
+  and their ink pixels are close. This happens before
   artifact cleanup, which would otherwise erase the short fragment. Narrow
   glyphs with a continuous middle stem retain their native aspect ratio when
   identifying `1`, preventing normalization from turning them into `3` or `8`.
@@ -365,14 +365,24 @@ Git history shows this area is sensitive to OCR edge cases and workflow/status h
   even when a serif extends laterally. White masks similarly retain dim stroke
   edges connected to a substantial bright core, recovering a split `9` after
   scaling. Thin serif `7` components accept 22% foreground density; layout,
-  local-background, and template-confidence checks still apply. The green
-  stroke repair retains its tighter horizontal containment so neighboring
-  background fragments cannot extend its digit bounds. All six fixtures are
+  local-background, and template-confidence checks still apply. All six fixtures are
   included in the transform corpus and combined parser integration manifest.
+  `timer_new_0309.jpg` exposed the repair attaching a separate patch of video
+  below a complete zero and making its height fail structural alignment. A
+  repaired lower stroke must now overlap the main glyph vertically; fragments
+  entirely below it cannot attach. Green strokes can extend laterally under
+  the same bounded overlap/size/distance rules as warm strokes, recovering the
+  detached lower serif of `3` after JPEG recompression. This keeps the earlier
+  `timer_312.jpg` background-fragment regression rejected as well.
+  `timer_new_stopped_0043.jpg` uses yellow digits over a bright red paused
+  display. Warm candidates now accept that local background and classify it
+  as stopped when bright red covers at least 12% of the located display box.
+  Dark burgundy alone remains compatible with running warm timers. Both new
+  fixtures are covered by the transform corpus and parser integration cases.
   The capture worker's default 480p preference dates to June 2026, so repository
   history does not establish a recent capture-resolution change as the cause of
   the October reports.
-  Orange and yellow timer digits use one complete warm foreground mask, preventing bright yellow digit sections from being clipped into a low-confidence blank reading. Raw warm timer readings are treated as running because the display has no stopped indicator once it turns yellow; the text scanner then infers stops and resumes from stationary or changing under-one-minute digits. The existing direct `0:00` value override is still treated as stopped and takes precedence over inference.
+  Orange and yellow timer digits use one complete warm foreground mask, preventing bright yellow digit sections from being clipped into a low-confidence blank reading. Warm timers on dark displays are treated as running; the text scanner infers stops and resumes from stationary or changing under-one-minute digits. Bright red paused displays instead produce direct stopped readings. The existing direct `0:00` value override is still treated as stopped and takes precedence over inference.
 - Name OCR: multiple commits fixed athlete/team line selection, multi-line names, Paddle result parsing, Paddle choosing team names, and clipped/trailing initials.
 - Scoreboard visibility: blank scoreboard handling and scoreboard detection have had regressions.
 - Worker/admin state: requeue/rescan buttons, clear behavior, missing OCR, Docker dependencies, automatic retry/backoff, error truncation, and livestream queue ordering have all been adjusted.

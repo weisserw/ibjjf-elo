@@ -1222,12 +1222,12 @@ class TimerLocator:
                 (red > 150) & (green > 150) & (blue > 150),
             ),
             "running": running,
-            "warm": self._join_detached_strokes(warm, allow_lateral=True),
+            "warm": self._join_detached_strokes(warm),
             "dark_background": (red < 60) & (green < 60) & (blue < 60),
             "dark_blue_background": (blue > 60) & (red < 60) & (green < 80),
         }
 
-    def _join_detached_strokes(self, mask, allow_lateral=False):
+    def _join_detached_strokes(self, mask):
         """Reconnect short compressed strokes within a single digit's bounds."""
         count, labels, stats, _ = cv2.connectedComponentsWithStats(
             mask.astype("uint8"), 8
@@ -1244,17 +1244,12 @@ class TimerLocator:
                     or sh > height * 0.35
                     or sa < self.MIN_COMPONENT_AREA
                     or sa > area * 0.4
-                    or min(x + width, sx + sw) - max(x, sx)
-                    < min(width, sw) * (0.1 if allow_lateral else 0.25)
+                    or min(x + width, sx + sw) - max(x, sx) < min(width, sw) * 0.1
                     or max(x + width, sx + sw) - min(x, sx) > height
-                    or (
-                        not allow_lateral
-                        and (
-                            sx < x - max(1, height * 0.05)
-                            or sx + sw > x + width + max(1, height * 0.05)
-                        )
-                    )
                     or sy < y
+                    # A lower stroke overlaps the main glyph vertically.
+                    # Detached video below a complete digit must not extend it.
+                    or sy >= y + height
                     or sy + sh > y + height * 1.35
                     or sy < y + height * 0.65
                 ):
@@ -1480,9 +1475,10 @@ class TimerLocator:
             masks["dark_background"][region] | masks["dark_blue_background"][region]
         )
         if foreground == "warm":
-            # Yellow digits also appear on a dark red display. Video visible
-            # around the display must not supply its required dark pixels.
+            # Yellow digits use dark burgundy while running or bright red
+            # while paused. Require background support inside the display.
             local_dark_background |= masks["dark_red_background"][region]
+            local_dark_background |= masks["red_background"][region]
         return bool(local_dark_background.mean() >= self.MIN_LOCAL_BACKGROUND_DENSITY)
 
     def _candidate_groups(self, component_boxes):
@@ -1536,9 +1532,20 @@ class TimerLocator:
                 )
                 if not self._has_local_background(masks, foreground, display_box):
                     continue
+                candidate_state = state
+                if foreground == "warm":
+                    left, top, right, bottom = display_box
+                    # This style keeps yellow digits when paused and switches
+                    # the display to bright red. Dark burgundy alone is not a
+                    # stopped signal: running warm clocks also use it.
+                    if (
+                        masks["red_background"][top:bottom, left:right].mean()
+                        >= self.MIN_LOCAL_RED_BACKGROUND_DENSITY
+                    ):
+                        candidate_state = "stopped"
                 layouts.append(
                     TimerLayout(
-                        state=state,
+                        state=candidate_state,
                         foreground=foreground,
                         digit_boxes=digit_boxes,
                         display_box=display_box,
