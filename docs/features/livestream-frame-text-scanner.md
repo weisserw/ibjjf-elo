@@ -281,9 +281,9 @@ Relevant tests live in `app/tests/test_livestream_frame_text_scan.py`:
   invariance. `cases.json` remains the combined parser integration manifest and is
   checked against the score-only manifest. `timer_cases.json` golden-tests every
   timer fixture and is checked against both the fixture filesystem and combined
-  parser manifest. All 30 timer fixtures, including blank negatives, are checked
+  parser manifest. All 32 timer fixtures, including blank negatives, are checked
   at original size, with padding, at 0.75x/1.25x scale, and after JPEG compression
-  at qualities 75 and 90 (180 readings). Timer coverage also includes a non-digit
+  at qualities 75 and 90 (192 readings). Timer coverage also includes a non-digit
   structural negative case.
 - `LivestreamFrameTextScanAdminApiTestCase`: admin and worker JSON endpoint behavior.
 
@@ -326,6 +326,11 @@ Git history shows this area is sensitive to OCR edge cases and workflow/status h
   before the missing-two-counters check would discard the reading.
 - Timer interpretation: previous fixes covered running/stopped mis-detection, blank timers emitting `stopped`, font differences between systems, digit errors, and extra events from clock jitter. Timer geometry is now detected from aligned digit candidates and locally coherent display colors rather than image-ratio search windows or whole-crop color density. Green timer digits take precedence over adjacent white scoreboard text in mixed tight crops so active timers are not mistaken for stopped timers. Dense horizontal foreground rows from video artifacts or timer-frame edges are removed within connected components before digit grouping so crop padding cannot change whether the artifact is recognized.
   Full-height digit fragments separated by a one-pixel JPEG/color-threshold seam are merged before grouping and retained together during classification, preventing clipped zeroes in small timer crops from being interpreted as extra digits.
+  Fragment merging requires non-overlapping horizontal bounds: an overlapping
+  video component must not swallow the leading `1` in
+  `new_timer_stopped_1000.jpg` and turn stopped `10:00` into `0:00`. The timer
+  corpus covers this crop at original size, with padding, at two scales, and
+  with JPEG recompression.
   Black stopped-timer candidates are clipped to broad red display bounds, preventing dark video outside a tightly cropped timer from joining the leading digit and turning `10:00` into a false `0:00`.
   White stopped-timer digits may appear over the newer dark-burgundy display as
   well as the older dark-blue display; both backgrounds are recognized locally.

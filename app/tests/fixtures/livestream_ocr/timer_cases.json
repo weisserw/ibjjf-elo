@@ -11,6 +11,7 @@
   {"fixture": "new_timer_blank.jpg", "state": "blank", "value": null},
   {"fixture": "new_timer_blank_2.jpg", "state": "blank", "value": null},
   {"fixture": "new_timer_stopped_0126.jpg", "state": "stopped", "value": "1:26"},
+  {"fixture": "new_timer_stopped_1000.jpg", "state": "stopped", "value": "10:00"},
   {"fixture": "new_timer_stoppedred_0313.jpg", "state": "stopped", "value": "3:13"},
   {"fixture": "new_timer_stoppedred_0336.jpg", "state": "stopped", "value": "3:36"},
   {"fixture": "timer_004.jpg", "state": "running", "value": "0:04"},

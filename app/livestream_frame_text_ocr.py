@@ -1315,7 +1315,9 @@ class TimerLocator:
             max_seam_width = max(1, int(round(min(previous_height, height) * 0.05)))
 
             if (
-                horizontal_gap <= max_seam_width
+                # Overlapping ink bounds may be unrelated video behind a digit,
+                # rather than two halves separated by a compression seam.
+                0 <= horizontal_gap <= max_seam_width
                 and vertical_overlap >= min(previous_height, height) * 0.80
                 and combined_width
                 <= reference_height * TimerLocator.MAX_COMPONENT_ASPECT_RATIO

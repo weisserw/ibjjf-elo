@@ -3343,6 +3343,20 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
             [1, 0, 0, 0],
         )
 
+    def test_stopped_ten_minute_timer_keeps_one_overlapping_video_component(self):
+        text_ocr.validate_ocr_engines("fixed_digit", "none")
+        with text_ocr.Image.open(
+            os.path.join(self.fixture_dir, "new_timer_stopped_1000.jpg")
+        ) as image:
+            reading = text_ocr.TimerDigitReader().read(image.convert("RGB"))
+
+        self.assertEqual(reading.state, "stopped")
+        self.assertEqual(reading.value, "10:00")
+        self.assertEqual(
+            [prediction.digit for prediction in reading.predictions],
+            [1, 0, 0, 0],
+        )
+
     def test_new_timer_0000_reads_as_stopped(self):
         text_ocr.validate_ocr_engines("fixed_digit", "none")
         reader = text_ocr.TimerDigitReader()
