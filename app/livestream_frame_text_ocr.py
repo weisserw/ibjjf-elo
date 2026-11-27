@@ -1149,7 +1149,8 @@ class TimerLocator:
     MIN_COMPONENT_AREA = 6
     MIN_COMPONENT_HEIGHT = 8
     MIN_COMPONENT_WIDTH = 3
-    MIN_COMPONENT_DENSITY = 0.25
+    # Thin serif sevens occupy slightly less than a quarter of their ink box.
+    MIN_COMPONENT_DENSITY = 0.22
     MAX_COMPONENT_DENSITY = 0.90
     MAX_COMPONENT_ASPECT_RATIO = 1.05
     MAX_ARTIFACT_ROW_DENSITY = 0.55
@@ -1193,23 +1194,88 @@ class TimerLocator:
             (green > 70) & ((green_int - red_int) > 5) & ((green_int - blue_int) > 5)
         )
         running = self._seeded_foreground(running_seeds, running_support)
+        running = self._join_detached_strokes(running)
+        warm_seeds = (
+            (red > 130)
+            & (green > 80)
+            & (blue < 150)
+            & ((red_int - green_int) > 10)
+            & ((red_int - blue_int) > 60)
+            & ((green_int - blue_int) > 40)
+        )
+        # Chroma loss can split yellow zeroes and sever the lower serif of a
+        # three. Weaker edges still require the same substantial seed core.
+        warm_support = (
+            (red > 100)
+            & (green > 60)
+            & ((red_int - green_int) > -10)
+            & ((red_int - blue_int) > 30)
+            & ((green_int - blue_int) > 20)
+        )
+        warm = self._seeded_foreground(warm_seeds, warm_support)
         return {
             "red_background": red_background,
             "dark_red_background": dark_red_background,
             "black": black,
-            "white": (red > 180) & (green > 180) & (blue > 180),
-            "running": running,
-            "warm": (
-                (red > 130)
-                & (green > 80)
-                & (blue < 150)
-                & ((red_int - green_int) > 10)
-                & ((red_int - blue_int) > 60)
-                & ((green_int - blue_int) > 40)
+            "white": self._seeded_foreground(
+                (red > 180) & (green > 180) & (blue > 180),
+                (red > 150) & (green > 150) & (blue > 150),
             ),
+            "running": running,
+            "warm": self._join_detached_strokes(warm, allow_lateral=True),
             "dark_background": (red < 60) & (green < 60) & (blue < 60),
             "dark_blue_background": (blue > 60) & (red < 60) & (green < 80),
         }
+
+    def _join_detached_strokes(self, mask, allow_lateral=False):
+        """Reconnect short compressed strokes within a single digit's bounds."""
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(
+            mask.astype("uint8"), 8
+        )
+        repaired = mask.astype("uint8")
+        for major in range(1, count):
+            x, y, width, height, area = stats[major]
+            if height < self.MIN_COMPONENT_HEIGHT or width > height:
+                continue
+            for minor in range(1, count):
+                sx, sy, sw, sh, sa = stats[minor]
+                if (
+                    minor == major
+                    or sh > height * 0.35
+                    or sa < self.MIN_COMPONENT_AREA
+                    or sa > area * 0.4
+                    or min(x + width, sx + sw) - max(x, sx)
+                    < min(width, sw) * (0.1 if allow_lateral else 0.25)
+                    or max(x + width, sx + sw) - min(x, sx) > height
+                    or (
+                        not allow_lateral
+                        and (
+                            sx < x - max(1, height * 0.05)
+                            or sx + sw > x + width + max(1, height * 0.05)
+                        )
+                    )
+                    or sy < y
+                    or sy + sh > y + height * 1.35
+                    or sy < y + height * 0.65
+                ):
+                    continue
+                # Connect only a nearby pair of actual ink pixels, rather than
+                # filling the bounding box or closing gaps between characters.
+                a = np.argwhere(labels == major)
+                b = np.argwhere(labels == minor)
+                distances = ((a[:, None, :] - b[None, :, :]) ** 2).sum(axis=2)
+                nearest = np.unravel_index(distances.argmin(), distances.shape)
+                if distances[nearest] > max(2, height * 0.32) ** 2:
+                    continue
+                start, end = a[nearest[0]], b[nearest[1]]
+                cv2.line(
+                    repaired,
+                    (int(start[1]), int(start[0])),
+                    (int(end[1]), int(end[0])),
+                    1,
+                    1,
+                )
+        return repaired.astype(bool)
 
     def _seeded_foreground(self, seeds, support):
         component_count, labels, stats, _ = cv2.connectedComponentsWithStats(
@@ -1312,7 +1378,7 @@ class TimerLocator:
             horizontal_gap = box[0] - previous[2]
             combined_width = max(previous[2], box[2]) - min(previous[0], box[0])
             reference_height = max(previous_height, height)
-            max_seam_width = max(1, int(round(min(previous_height, height) * 0.05)))
+            max_seam_width = max(1, int(round(min(previous_height, height) * 0.08)))
 
             if (
                 # Overlapping ink bounds may be unrelated video behind a digit,
@@ -1600,17 +1666,37 @@ class TimerDigitReader:
     def _read_layout(self, image, layout: TimerLayout) -> TimerDigitReading:
         threshold = self.locator.foreground_mask(image, layout.foreground)
         masks = []
+        narrow_stems = []
         for left, top, right, bottom in layout.digit_boxes:
             digit_region = threshold[top:bottom, left:right]
             component = self._digit_component(digit_region)
             if component is None:
                 return TimerDigitReading("blank", None, (), layout)
+            height, width = component.shape
+            stem = component[height // 3 : height * 5 // 6]
+            narrow_stems.append(
+                width <= height * 0.45 and np.mean(np.all(stem, axis=0)) >= 0.25
+            )
             masks.append(_normalize_mask(component, TIMER_TEMPLATE_SIZE))
 
         allowed_digits = self._allowed_digits_for_timer_masks(len(masks))
         predictions = tuple(
             self._predict_digit(mask, allowed)
             for mask, allowed in zip(masks, allowed_digits)
+        )
+        # Keep the native proportions: stretching a narrow serif one can make
+        # its thick stem resemble the lobes of a three or eight.
+        predictions = tuple(
+            (
+                DigitPrediction(
+                    1, prediction.similarity, f"{prediction.source}:narrow-stem"
+                )
+                if narrow and (allowed is None or 1 in allowed)
+                else prediction
+            )
+            for prediction, narrow, allowed in zip(
+                predictions, narrow_stems, allowed_digits
+            )
         )
         digits = [prediction.digit for prediction in predictions]
         if len(digits) == 3 and all(digit is not None for digit in digits):

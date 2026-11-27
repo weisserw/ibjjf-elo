@@ -3505,6 +3505,41 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
         with open(os.path.join(self.fixture_dir, "timer_cases.json")) as fileobj:
             return json.load(fileobj)
 
+    def test_small_serif_timers_recover_five_and_preserve_narrow_one(self):
+        text_ocr.validate_ocr_engines("fixed_digit", "none")
+        reader = text_ocr.TimerDigitReader()
+        for fixture, value, digits in (
+            ("timer_new_0351.jpg", "3:51", [0, 3, 5, 1]),
+            ("timer_new_0459.jpg", "4:59", [0, 4, 5, 9]),
+        ):
+            with self.subTest(fixture=fixture):
+                with text_ocr.Image.open(
+                    os.path.join(self.fixture_dir, fixture)
+                ) as image:
+                    reading = reader.read(image.convert("RGB"))
+                self.assertEqual((reading.state, reading.value), ("running", value))
+                self.assertEqual([p.digit for p in reading.predictions], digits)
+                self.assertEqual(len(reading.layout.digit_boxes), 4)
+
+    def test_small_serif_warm_and_stopped_timer_digits(self):
+        text_ocr.validate_ocr_engines("fixed_digit", "none")
+        reader = text_ocr.TimerDigitReader()
+        for fixture, state, value, digits in (
+            ("timer_new_0031.jpg", "running", "0:31", [0, 0, 3, 1]),
+            ("timer_new_0054.jpg", "running", "0:54", [0, 0, 5, 4]),
+            ("timer_new_0055.jpg", "running", "0:55", [0, 0, 5, 5]),
+            ("timer_new_stopped_0212.jpg", "stopped", "2:12", [0, 2, 1, 2]),
+            ("timer_new_stopped_0227.jpg", "stopped", "2:27", [0, 2, 2, 7]),
+            ("timer_new_stopped_0309.jpg", "stopped", "3:09", [0, 3, 0, 9]),
+        ):
+            with self.subTest(fixture=fixture):
+                with text_ocr.Image.open(
+                    os.path.join(self.fixture_dir, fixture)
+                ) as image:
+                    reading = reader.read(image.convert("RGB"))
+                self.assertEqual((reading.state, reading.value), (state, value))
+                self.assertEqual([p.digit for p in reading.predictions], digits)
+
     def test_timer_manifest_covers_all_fixtures_and_agrees_with_parser_cases(self):
         cases = self._timer_cases()
         by_name = {case["fixture"]: case for case in cases}

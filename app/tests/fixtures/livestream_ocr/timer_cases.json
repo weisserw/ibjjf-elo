@@ -1,4 +1,12 @@
 [
+  {"fixture": "timer_new_0031.jpg", "state": "running", "value": "0:31"},
+  {"fixture": "timer_new_0054.jpg", "state": "running", "value": "0:54"},
+  {"fixture": "timer_new_0055.jpg", "state": "running", "value": "0:55"},
+  {"fixture": "timer_new_stopped_0212.jpg", "state": "stopped", "value": "2:12"},
+  {"fixture": "timer_new_stopped_0227.jpg", "state": "stopped", "value": "2:27"},
+  {"fixture": "timer_new_stopped_0309.jpg", "state": "stopped", "value": "3:09"},
+  {"fixture": "timer_new_0351.jpg", "state": "running", "value": "3:51"},
+  {"fixture": "timer_new_0459.jpg", "state": "running", "value": "4:59"},
   {"fixture": "new_timer_0000.jpg", "state": "stopped", "value": "0:00"},
   {"fixture": "new_timer_0000_2.jpg", "state": "stopped", "value": "0:00"},
   {"fixture": "new_timer_0000_3.jpg", "state": "stopped", "value": "0:00"},
