@@ -714,7 +714,8 @@ def build_highlight_discovery(args):
             .filter(tuple_(Match.event_id, Match.division_id).in_(list(scopes)))
             .group_by(Match.event_id, Match.division_id)
             .all()
-            if scopes else []
+            if scopes
+            else []
         )
     }
     as_of = _iso_datetime(datetime.now(timezone.utc))
@@ -788,7 +789,9 @@ def build_highlight_discovery(args):
                     "belt": division.belt,
                     "weight": division.weight,
                 },
-                "division_size": participant_counts.get((match.event_id, match.division_id)),
+                "division_size": participant_counts.get(
+                    (match.event_id, match.division_id)
+                ),
                 "rating_context": {
                     "division_default_rating": default,
                     "current_division_average_rating": (

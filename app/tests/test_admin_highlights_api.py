@@ -1103,18 +1103,20 @@ class AdminHighlightsApiTestCase(TestDbMixin, unittest.TestCase):
             db.session.add(other_match)
             db.session.flush()
             for competitor, red in [(athlete, True), (opponent.athlete, False)]:
-                db.session.add(MatchParticipant(
-                    match_id=other_match.id,
-                    athlete_id=competitor.id,
-                    team_id=opponent.team_id,
-                    seed=index + 3 if red else 2,
-                    red=red,
-                    winner=red,
-                    start_rating=1000,
-                    end_rating=1000,
-                    start_match_count=0,
-                    end_match_count=1,
-                ))
+                db.session.add(
+                    MatchParticipant(
+                        match_id=other_match.id,
+                        athlete_id=competitor.id,
+                        team_id=opponent.team_id,
+                        seed=index + 3 if red else 2,
+                        red=red,
+                        winner=red,
+                        start_rating=1000,
+                        end_rating=1000,
+                        start_match_count=0,
+                        end_match_count=1,
+                    )
+                )
         subject.start_rating = 2051
         subject.start_match_count = 7
         opponent.start_rating = 2147
