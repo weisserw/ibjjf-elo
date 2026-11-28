@@ -14,7 +14,7 @@ personal-name behavior.
 
 The authenticated admin `GET /api/highlights/score-events` route is the separate
 schema-v3 discovery hot path for the same worker. It groups clip moments by match
-and returns canonical subject/opponent identity, stored division size, each
+and returns canonical subject/opponent identity, actual division participant count, each
 participant's eventual medal place in that event/division, match-time rating, Elo
 win probability, rating maturity, division baselines, exact-category current
 standing, stage/result context, scoreboard significance, and coverage. Medal
@@ -25,6 +25,12 @@ are complementary numbers between 0 and 1 using the bracket-card Elo expected-sc
 calculation. This private route has one consumer and
 is changed in lockstep with the worker's strict parser; it does not carry a legacy
 flat response or version fallback.
+
+Discovery `division_size` counts distinct athletes across all archived matches
+in the same event and division, independent of discovery filters or clip coverage.
+It does not use the stored `Match.division_size`, which is the maximum bracket
+match number and includes bye slots. Counts reflect the available archive;
+incomplete imports can undercount participants.
 
 ## Routes
 

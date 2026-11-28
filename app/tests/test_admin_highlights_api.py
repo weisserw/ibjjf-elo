@@ -1080,6 +1080,41 @@ class AdminHighlightsApiTestCase(TestDbMixin, unittest.TestCase):
         )
         subject = next(row for row in match.participants if row.red)
         opponent = next(row for row in match.participants if not row.red)
+        # Nine distinct athletes in a 16-slot layout. These other matches have
+        # no video moments, but their athletes still belong to the division.
+        match.match_number = 15
+        match.division_size = 15
+        for index in range(7):
+            athlete = Athlete(
+                name=f"Division Athlete {index}",
+                normalized_name=f"division athlete {index}",
+                slug=f"division-athlete-{uuid.uuid4().hex[:8]}",
+            )
+            db.session.add(athlete)
+            db.session.flush()
+            other_match = Match(
+                event_id=match.event_id,
+                division_id=match.division_id,
+                happened_at=match.happened_at,
+                rated=True,
+                match_number=index + 1,
+                division_size=15,
+            )
+            db.session.add(other_match)
+            db.session.flush()
+            for competitor, red in [(athlete, True), (opponent.athlete, False)]:
+                db.session.add(MatchParticipant(
+                    match_id=other_match.id,
+                    athlete_id=competitor.id,
+                    team_id=opponent.team_id,
+                    seed=index + 3 if red else 2,
+                    red=red,
+                    winner=red,
+                    start_rating=1000,
+                    end_rating=1000,
+                    start_match_count=0,
+                    end_match_count=1,
+                ))
         subject.start_rating = 2051
         subject.start_match_count = 7
         opponent.start_rating = 2147
@@ -1136,7 +1171,7 @@ class AdminHighlightsApiTestCase(TestDbMixin, unittest.TestCase):
         row = response.get_json()["matches"][0]
         self.assertEqual(str(subject.athlete_id), row["subject"]["athlete_id"])
         self.assertEqual(str(opponent.athlete_id), row["opponent"]["athlete_id"])
-        self.assertEqual(16, row["division_size"])
+        self.assertEqual(9, row["division_size"])
         self.assertEqual(1, row["subject"]["medal_place"])
         self.assertEqual(2, row["opponent"]["medal_place"])
         self.assertEqual(2051, row["subject"]["rating_at_match"])

@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, or_, tuple_
+from sqlalchemy import and_, func, or_, tuple_
 from sqlalchemy.orm import selectinload
 
 from constants import NON_ELITE_BELTS
@@ -699,6 +699,24 @@ def build_highlight_discovery(args):
     filters = _parse_filters(args)
     matches = _candidate_matches(filters)
     raw_by_match, ratings, averages, medal_places = _bulk_context(matches)
+    # Count the full event/division, including matches outside this discovery
+    # search. Stored Match.division_size is a bracket match-number bound.
+    scopes = {(match.event_id, match.division_id) for match in matches}
+    participant_counts = {
+        (event_id, division_id): count
+        for event_id, division_id, count in (
+            db.session.query(
+                Match.event_id,
+                Match.division_id,
+                func.count(func.distinct(MatchParticipant.athlete_id)),
+            )
+            .join(MatchParticipant, MatchParticipant.match_id == Match.id)
+            .filter(tuple_(Match.event_id, Match.division_id).in_(list(scopes)))
+            .group_by(Match.event_id, Match.division_id)
+            .all()
+            if scopes else []
+        )
+    }
     as_of = _iso_datetime(datetime.now(timezone.utc))
     response_matches = []
     remaining = filters["limit"]
@@ -770,7 +788,7 @@ def build_highlight_discovery(args):
                     "belt": division.belt,
                     "weight": division.weight,
                 },
-                "division_size": match.division_size,
+                "division_size": participant_counts.get((match.event_id, match.division_id)),
                 "rating_context": {
                     "division_default_rating": default,
                     "current_division_average_rating": (
