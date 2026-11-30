@@ -1591,6 +1591,7 @@ def clear_livestream_match_links(session, archive_id) -> dict[str, int]:
         )
     for event in linked_events:
         event.match_id = None
+        event.qc_reasons = None
     return {
         "matches": len(match_ids),
         "participants": len(participant_ids),
@@ -2075,6 +2076,9 @@ def link_completed_text_scan(
             match = session.get(Match, match_id)
             if match is not None:
                 set_match_has_retraction(session, match)
+        from livestream_text_scan_qc import run_text_scan_qc
+
+        run_text_scan_qc(session, scan.id, events)
 
     return SimpleNamespace(
         linked=linked,

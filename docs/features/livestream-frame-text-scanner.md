@@ -7,6 +7,23 @@ The livestream frame text scanner is the second stage in the livestream video pi
 1. The livestream frame archiver captures scoreboard and timer crops from YouTube livestream frames and stores compressed frame batches in S3.
 2. The text scanner runs OCR over those archived crops, parses sparse scoreboard/timer/name changes, and stores scan status plus text events in the database.
 3. The match linker consumes completed text events to link video windows back to matches.
+4. Post-link quality checks flag suspect linked events. The scan list counts distinct
+   matches with findings; detail rows are highlighted and show every failure reason.
+
+QC findings are stored in `LivestreamFrameTextEvent.qc_reasons` by
+`app/livestream_text_scan_qc.py`. Checks reconstruct sparse state per linked match:
+
+- A decisive scoreboard at an observed final 0:00 must agree with the linked winner:
+  points, then advantages, then fewer penalties. Ties and incomplete scores are skipped.
+- Two complete A/B/A reversals of the same score digit, each within 30 seconds,
+  flag repeated flicker. One correction and ordinary increasing scores are allowed.
+- Two blank-and-return cycles of the scoreboard or timer within a match flag
+  dropouts. Missing sparse fields and trailing blanks do not count as dropouts.
+
+Checks run after automatic/manual linking and after swapping linked athletes.
+Relinking replaces findings; clearing associations removes them. Existing completed
+scans need a relink to populate QC after applying migration `b4c6d8e0f2a3`.
+These are review flags and do not reject links or modify OCR readings.
 
 Admins can queue, retry, cancel, clear, inspect, and rescan text-scanning work from the admin app. OCR fixture tests are split from the normal test target because they are slow.
 

@@ -343,6 +343,51 @@ class LivestreamMatchLinkingTestCase(TestDbMixin, unittest.TestCase):
         self.assertEqual(results[0].archive_id, archive.id)
         self.assertEqual(results[0].linked, 1)
 
+    def test_post_link_qc_is_persisted_replaced_and_cleared(self):
+        from livestream_match_linking import clear_livestream_match_links
+
+        self._match_setup(pairs=[("CANDIDATE ALPHA", "CANDIDATE BETA")])
+        archive, scan = self._stored_events(
+            [
+                self._event_data(
+                    0,
+                    top_athlete_name="CANDIDATE ALPHA",
+                    bottom_athlete_name="CANDIDATE BETA",
+                    top_points=0,
+                    top_advantages=0,
+                    top_penalties=0,
+                    bottom_points=0,
+                    bottom_advantages=0,
+                    bottom_penalties=0,
+                    timer_state="stopped",
+                    timer_value="5:00",
+                ),
+                self._event_data(1, timer_state="running", timer_value="4:59"),
+                self._event_data(10, bottom_points=2),
+                self._event_data(20, timer_state="stopped", timer_value="0:00"),
+            ]
+        )
+        summary = link_completed_text_scan(db.session, scan)
+        db.session.commit()
+        self.assertEqual(summary.linked, 1)
+        events = (
+            LivestreamFrameTextEvent.query.filter_by(scan_id=scan.id)
+            .order_by(LivestreamFrameTextEvent.frame_second)
+            .all()
+        )
+        self.assertTrue(events[-1].qc_reasons)
+        self.assertIn("Winner disagrees", events[-1].qc_reasons[0])
+        link_completed_text_scan(db.session, scan, dry_run=True)
+        self.assertTrue(events[-1].qc_reasons)
+        events[2].top_points = 4
+        link_completed_text_scan(db.session, scan)
+        db.session.commit()
+        self.assertTrue(all(event.qc_reasons is None for event in events))
+        events[-1].qc_reasons = ["old finding"]
+        clear_livestream_match_links(db.session, archive.id)
+        db.session.commit()
+        self.assertTrue(all(event.qc_reasons is None for event in events))
+
     def test_matless_tournament_uses_event_day_candidates_without_backfilling(self):
         matches = self._match_setup(
             pairs=[

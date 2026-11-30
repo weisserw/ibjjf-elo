@@ -145,11 +145,12 @@
                     <th>Linked Match</th>
                     <th>Profile</th>
                     <th>Captures</th>
+                    <th>QC</th>
                 </tr>
             </thead>
             <tbody>
                 {% for row in event_rows %}
-                <tr id="event-{{ row.event.id }}">
+                <tr id="event-{{ row.event.id }}"{% if row.event.qc_reasons %} class="has-background-warning-light"{% endif %}>
                     <td>{{ time_label(row.event.frame_second) }}</td>
                     <td>
                         {% if row.has_score_change %}
@@ -208,9 +209,12 @@
                         </form>
                         {% endif %}
                     </td>
+                    <td class="has-text-danger">
+                        {% for reason in row.event.qc_reasons or [] %}<div>{{ reason }}</div>{% endfor %}
+                    </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="7">No text events found yet.</td></tr>
+                <tr><td colspan="8">No text events found yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

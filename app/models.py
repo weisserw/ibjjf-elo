@@ -964,6 +964,7 @@ class LivestreamFrameTextEvent(db.Model):
     name_engine = Column(String, nullable=True)
     confidence = Column(Float, nullable=True)
     evidence_json = Column(Text, nullable=True)
+    qc_reasons = Column(JSON(none_as_null=True), nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow

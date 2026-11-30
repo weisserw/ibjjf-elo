@@ -167,6 +167,7 @@
                             <div>total {{ counts.total }}</div>
                             <div>score {{ counts.score }} / timer {{ counts.timer }}</div>
                             <div>athletes {{ counts.athlete_names }}</div>
+                            <div class="{{ 'has-text-danger' if counts.qc_matches else 'has-text-grey' }}">QC: {{ counts.qc_matches }} failed matches</div>
                             {% endif %}
                         </td>
                         <td class="has-text-danger">

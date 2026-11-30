@@ -38,7 +38,9 @@ class AdminScanSwapTestCase(unittest.TestCase):
             self.admin, "db"
         ) as database, patch.object(
             self.admin, "link_completed_text_scan"
-        ) as relink:
+        ) as relink, patch.object(
+            self.admin, "run_text_scan_qc"
+        ) as qc:
             archives.query.get.return_value = self.archive
             scans.query.filter_by.return_value.one_or_none.return_value = self.scan
             events.query.filter_by.return_value.one_or_none.return_value = (
@@ -66,6 +68,7 @@ class AdminScanSwapTestCase(unittest.TestCase):
             )
             database.session.commit.assert_called_once_with()
             relink.assert_not_called()
+            qc.assert_called_once_with(database.session, self.scan.id)
             return response
 
     def test_swap_updates_both_positions_and_can_be_reversed(self):

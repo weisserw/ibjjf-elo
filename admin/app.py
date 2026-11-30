@@ -110,6 +110,7 @@ from livestream_frame_text_scan import (
 from youtube_utils import canonical_youtube_url
 from site_statistics import refresh_covered_match_count
 from livestream_match_linking import link_completed_text_scan
+from livestream_text_scan_qc import run_text_scan_qc
 from highlight_discovery import HighlightDiscoveryQueryError, build_highlight_discovery
 from normalize import normalize
 from slug import generate_slug
@@ -403,6 +404,7 @@ def _empty_text_event_counts():
         "score": 0,
         "timer": 0,
         "athlete_names": 0,
+        "qc_matches": 0,
     }
 
 
@@ -418,7 +420,20 @@ def _text_event_counts_for_scan_ids(scan_ids):
             "score": row.score or 0,
             "timer": row.timer or 0,
             "athlete_names": row.athlete_names or 0,
+            "qc_matches": 0,
         }
+    for scan_id, failed_matches in (
+        db.session.query(
+            LivestreamFrameTextEvent.scan_id,
+            func.count(func.distinct(LivestreamFrameTextEvent.match_id)),
+        )
+        .filter(
+            LivestreamFrameTextEvent.scan_id.in_(scan_ids),
+            LivestreamFrameTextEvent.qc_reasons.isnot(None),
+        )
+        .group_by(LivestreamFrameTextEvent.scan_id)
+    ):
+        counts[scan_id]["qc_matches"] = failed_matches
     return counts
 
 
@@ -1916,6 +1931,7 @@ def livestream_frame_text_scan_detail(archive_id):
                 participant.scoreboard_position = (
                     "bottom" if participant.scoreboard_position == "top" else "top"
                 )
+            run_text_scan_qc(db.session, scan.id)
             db.session.commit()
             return redirect(
                 url_for(

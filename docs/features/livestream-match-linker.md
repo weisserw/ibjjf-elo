@@ -74,6 +74,9 @@ or manually through the admin detail page or CLI.
     and `choose_continuation_for_window()` score candidates and handle windows
     that split or continue across OCR resets.
   - `link_completed_text_scan()` is the main write path.
+    After final associations are stored it runs `run_text_scan_qc()` from
+    `app/livestream_text_scan_qc.py`, replacing per-event quality findings.
+    See the [scanner guide](livestream-frame-text-scanner.md) for checks and UI.
   - `clear_livestream_match_links()` removes links and livestream-derived
     match/participant fields for one archive.
   - `analyze_text_scan_links()`, `analyze_candidate_loading()`, and
