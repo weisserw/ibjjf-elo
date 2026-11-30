@@ -1088,6 +1088,24 @@ class ScoreboardDigitReader:
         prediction = self.classifier.predict(mask)
         if prediction.digit in (6, 8, 9):
             hole_center_ys = _score_mask_hole_center_ys(mask)
+            if prediction.digit in (6, 9) and len(hole_center_ys) == 2:
+                upper, lower = sorted(hole_center_ys)
+                eight_prediction = self.classifier.predict(
+                    mask, allowed_digits=frozenset((8,))
+                )
+                # Small compressed eights can narrowly favor a six/nine
+                # template. Two counters, one above and one below the waist,
+                # distinguish an eight without overriding a strong match.
+                if (
+                    upper < 0.45
+                    and lower > 0.55
+                    and eight_prediction.similarity >= prediction.similarity - 0.05
+                ):
+                    return DigitPrediction(
+                        8,
+                        eight_prediction.similarity,
+                        f"{eight_prediction.source}:score-eight-hole-geometry",
+                    )
             if len(hole_center_ys) == 1 and (
                 SCORE_ZERO_HOLE_MIN_CENTER_Y
                 <= hole_center_ys[0]

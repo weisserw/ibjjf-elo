@@ -291,7 +291,7 @@ Relevant tests live in `app/tests/test_livestream_frame_text_scan.py`:
 - `ScanLivestreamFrameTextAdminApiStateTestCase`: replay-safe client retries and one-shot claim behavior.
 - `ScanLivestreamFrameTextWorkerTestCase`: CLI worker behavior and parser/name OCR logic.
 - `LivestreamFrameTextOcrFixtureTestCase`: expensive OCR fixture coverage under `app/tests/fixtures/livestream_ocr`.
-  `scoreboard_cases.json` explicitly golden-tests all 100 scoreboard/name fixtures
+  `scoreboard_cases.json` explicitly golden-tests all 101 scoreboard/name fixtures
   and is set-equal to the fixture globs. Its coverage includes reviewed cell
   annotations, layout/segmentation contracts, every decimal digit, the malformed
   fail-closed case, and corpus-wide padding, translation, scaling, and JPEG
@@ -308,6 +308,10 @@ Relevant tests live in `app/tests/test_livestream_frame_text_scan.py`:
 
 Git history shows this area is sensitive to OCR edge cases and workflow/status handling. Before editing, check nearby commits and tests for regressions in these categories:
 
+- Intermittent `8 -> 6` in `score_new_820200.jpg`: two enclosed counters
+  above and below the waist resolve a six/nine match to eight when the eight
+  template is within 0.05 similarity. The fixture is covered by both public
+  parser paths and the full scoreboard transform corpus.
 - Score digit ambiguity: historical fixes include `1 -> 3/7`, `3 -> 8`, `5 -> 6`,
   compressed `0 -> 6/9` loop-shape errors, damaged zeroes that resemble an `8`,
   edge-clipped digits, and small two-digit scores. Enclosed-counter and shape

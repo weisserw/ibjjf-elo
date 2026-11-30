@@ -2699,7 +2699,7 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
         }
 
         self.assertEqual(manifest["version"], 1)
-        self.assertEqual(len(manifest_names), 100)
+        self.assertEqual(len(manifest_names), 101)
         self.assertEqual(manifest_names, fixture_names)
         self.assertEqual(len(manifest_names), len(manifest["cases"]))
 
@@ -2729,6 +2729,21 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
                         ),
                         digits,
                     )
+
+    def test_compressed_eight_is_not_read_as_six_in_both_parser_paths(self):
+        parser = text_ocr.FrameImageTextParser("auto", "fixed_digit", "none")
+        with open(
+            os.path.join(self.fixture_dir, "score_new_820200.jpg"), "rb"
+        ) as fileobj:
+            score_image = fileobj.read()
+        for parse in (parser.parse_score_timer, parser.parse):
+            with self.subTest(path=parse.__name__):
+                reading = parse(0, score_image, None)
+                self.assertEqual(reading.scoreboard_state, "visible")
+                self.assertEqual(
+                    tuple(getattr(reading, field) for field in text_scan.SCORE_FIELDS),
+                    (8, 2, 0, 2, 0, 0),
+                )
 
     def test_scoreboard_fixture_manifest_is_corpus_wide_golden(self):
         text_ocr.validate_ocr_engines("fixed_digit", "none")
