@@ -339,6 +339,9 @@ Issues that have already surfaced in git history:
   markup. `get_medals.parse_result_page()` must select the parser from returned
   HTML, not the requested URL host; unrecognized markup is a scrape failure.
   `app/tests/test_result_medal_update.py` covers the redirected layout.
+- Result category headings can be historical `div.category` elements or current
+  `h3.category` headings. Both page detection and row parsing must accept either;
+  requiring `div` caused every current page to fail the missing-medals scan.
 - Current IBJJF/CBJJ result indexes expose relative `/events/<id>/results`
   links. `get_medals.parse_index_page()` resolves them to absolute URLs, and
   `extract_championship_id()` accepts both that shape and the older

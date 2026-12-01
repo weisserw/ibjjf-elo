@@ -450,7 +450,8 @@ def parse_old_format(html):
     # document and rely on parse_division rejecting academy-section headers.
     athletes_section = soup.find("div", class_="athletes") or soup
 
-    for cat in athletes_section.find_all("div", class_="category"):
+    # Current result pages use h3 headings; historical pages use divs.
+    for cat in athletes_section.select(".category"):
         division_text = cat.get_text(" ", strip=True)
         division = parse_division(division_text)
         if not division:
@@ -484,7 +485,7 @@ def parse_result_page(url, html):
     # ibjjfdb.com result URLs now redirect to ibjjf.com category/table pages.
     # Select from the returned HTML, not the originally requested URL.
     soup = BeautifulSoup(html, "html.parser")
-    if soup.select_one("div.athletes div.category"):
+    if soup.select_one("div.athletes .category"):
         rows = parse_old_format(html)
     elif soup.select_one("h4.subtitle"):
         rows = parse_new_format(html)

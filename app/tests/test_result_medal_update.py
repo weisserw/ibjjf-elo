@@ -39,6 +39,73 @@ NEW_FORMAT_HTML = """
 
 
 class ResultMedalScraperTestCase(unittest.TestCase):
+    def test_category_tables_accept_current_and_historical_headings(self):
+        for heading in ("div", "h3"):
+            for url in (
+                "https://ibjjf.com/events/3328/results",
+                "https://www.ibjjfdb.com/ChampionshipResults/3328/PublicResults",
+            ):
+                with self.subTest(heading=heading, url=url):
+                    html = f"""
+                    <div class="academies">
+                      <{heading} class="category">Master Male</{heading}>
+                      <table><tr><td class="place">1</td>
+                        <td class="name">Academy winner</td></tr></table>
+                    </div>
+                    <div class="col-sm-12 athletes">
+                      <{heading} class="category mt-4 mb-3">
+                        Male / Master 1 / White / Light Feather (64.00kg)
+                      </{heading}>
+                      <table class="table">
+                        <caption><span class="sr-only">Division</span></caption>
+                        <thead><tr><th>Place</th><th>Athlete and academy</th></tr></thead>
+                        <tbody>
+                          <tr><td class="place">1</td><td class="athlete-academy">
+                            <div class="athlete-name">Athlete One</div>
+                            <div class="academy-name">Team One</div>
+                          </td></tr>
+                          <tr><td class="place">3</td><td class="athlete-academy">
+                            <div class="athlete-name">Athlete Two</div>
+                            <div class="academy-name">Team Two</div>
+                          </td></tr>
+                          <tr><td class="place">3</td><td class="athlete-academy">
+                            <div class="athlete-name">Athlete Three</div>
+                            <div class="academy-name">Team Three</div>
+                          </td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    """
+                    self.assertEqual(
+                        get_medals.parse_result_page(url, html),
+                        [
+                            (
+                                "WHITE / Master 1 / Male / Light Feather",
+                                "Athlete One",
+                                "Team One",
+                                "1",
+                            ),
+                            (
+                                "WHITE / Master 1 / Male / Light Feather",
+                                "Athlete Two",
+                                "Team Two",
+                                "3",
+                            ),
+                            (
+                                "WHITE / Master 1 / Male / Light Feather",
+                                "Athlete Three",
+                                "Team Three",
+                                "3",
+                            ),
+                        ],
+                    )
+
+    def test_unrecognized_markup_remains_a_parse_failure(self):
+        with self.assertRaisesRegex(ValueError, "Unrecognized result page markup"):
+            get_medals.parse_result_page(
+                "https://ibjjf.com/events/1/results", "<html></html>"
+            )
+
     def test_build_result_links_skips_bad_juiz_de_fora_kids_link(self):
         index_html = """
         <a class="event-year-result"
