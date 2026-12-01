@@ -19,6 +19,11 @@ QC findings are stored in `LivestreamFrameTextEvent.qc_reasons` by
   flag repeated flicker. One correction and ordinary increasing scores are allowed.
 - Two blank-and-return cycles of the scoreboard or timer within a match flag
   dropouts. Missing sparse fields and trailing blanks do not count as dropouts.
+- A penalty reading above 4 for either athlete flags impossible penalties.
+- A single update changing either athlete's points by at least 10 or advantages
+  by at least 4 flags a suspicious score jump, including decreases. Comparisons
+  use the previous known value; initial readings and readings after a blank
+  scoreboard do not have a baseline. Findings highlight the offending update.
 
 Checks run after automatic/manual linking and after swapping linked athletes.
 Relinking replaces findings; clearing associations removes them. Existing completed

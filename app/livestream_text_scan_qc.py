@@ -17,7 +17,7 @@ def _timer_seconds(value):
 
 
 def check_match_events(events, participants):
-    """Return event-indexed reasons; isolated corrections/dropouts are allowed.
+    """Return event-indexed reasons; small corrections/dropouts are allowed.
 
     Two complete A/B/A reversals in the same digit within 30 seconds each
     count as flicker. Two visible/blank/visible cycles count as dropouts.
@@ -50,6 +50,28 @@ def check_match_events(events, participants):
 
         for field in SCORE_FIELDS:
             value = getattr(state, field)
+            observed = getattr(event, field, None)
+            before = getattr(previous, field)
+            if observed is not None:
+                label = field.replace("_", " ")
+                if field.endswith("_penalties") and observed > 4:
+                    flag([index], f"Impossible penalties: {label} is {observed} (> 4).")
+                threshold = (
+                    10
+                    if field.endswith("_points")
+                    else 4 if field.endswith("_advantages") else None
+                )
+                if (
+                    threshold is not None
+                    and before is not None
+                    and getattr(event, "scoreboard_state", None) != "blank"
+                    and abs(observed - before) >= threshold
+                ):
+                    flag(
+                        [index],
+                        f"Suspicious score jump: {label} changed from {before} to "
+                        f"{observed} (difference >= {threshold} in one update).",
+                    )
             history = digit_history[field]
             if value is None:
                 history.clear()

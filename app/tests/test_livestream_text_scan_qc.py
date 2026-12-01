@@ -75,6 +75,49 @@ class TextScanQCTestCase(unittest.TestCase):
         events += [self.event(i, top_athlete_name="Name") for i in range(1, 10)]
         self.assertFalse(check_match_events(events, []))
 
+    def test_impossible_penalties(self):
+        for side in ("top", "bottom"):
+            field = side + "_penalties"
+            for value in (4, 5, 9):
+                with self.subTest(field=field, value=value):
+                    events = [self.event(0, **{field: value}), self.event(1)]
+                    findings = check_match_events(events, [])
+                    self.assertEqual(set(findings), {0} if value > 4 else set())
+                    if findings:
+                        self.assertIn("Impossible penalties", findings[0][0])
+
+    def test_score_jump_thresholds_in_both_directions(self):
+        for side in ("top", "bottom"):
+            for kind, threshold in (("points", 10), ("advantages", 4)):
+                field = f"{side}_{kind}"
+                for delta in (threshold - 1, threshold, threshold + 1):
+                    for before, after in ((0, delta), (delta, 0)):
+                        with self.subTest(field=field, before=before, after=after):
+                            events = [
+                                self.event(0, **{field: before}),
+                                self.event(
+                                    1, timer_state="running", timer_value="4:00"
+                                ),
+                                self.event(2, **{field: after}),
+                                self.event(3),
+                            ]
+                            findings = check_match_events(events, [])
+                            self.assertEqual(
+                                set(findings), {2} if delta >= threshold else set()
+                            )
+                            if findings:
+                                self.assertIn("Suspicious score jump", findings[2][0])
+
+    def test_score_jumps_require_a_baseline_and_are_per_athlete(self):
+        events = [
+            self.event(0, top_points=20, bottom_advantages=8),
+            self.event(1, scoreboard_state="blank"),
+            self.event(2, top_points=0, bottom_advantages=0),
+            self.event(3, top_points=6, bottom_points=6),
+            self.event(4, top_advantages=2, bottom_advantages=2),
+        ]
+        self.assertFalse(check_match_events(events, []))
+
     def test_repeated_dropouts_and_trailing_blanks(self):
         for kind in ("scoreboard", "timer"):
             visible = "visible" if kind == "scoreboard" else "running"
@@ -95,7 +138,7 @@ class TextScanQCTestCase(unittest.TestCase):
                             {"timer_value": "4:59"}
                             if kind == "timer" and value == visible
                             else {}
-                        )
+                        ),
                     )
                 )
             self.assertFalse(check_match_events(events[:3], []))
