@@ -44,6 +44,12 @@
               </div>
             </div>
             <div class="field">
+              <label class="label" for="pronouns">Pronouns</label>
+              <div class="control">
+                <input class="input" id="pronouns" type="text" name="pronouns" placeholder="e.g. they/them" value="{{ athlete.pronouns or '' }}">
+              </div>
+            </div>
+            <div class="field">
               <label class="label">Nickname Translation</label>
               <div class="control">
                 <input class="input" type="text" name="nickname_translation" placeholder="Nickname translation" value="{{ athlete.nickname_translation or '' }}">

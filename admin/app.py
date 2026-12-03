@@ -3819,6 +3819,7 @@ def athlete_edit():
 
         personal_name = request.form.get("personal_name", "").strip()
         athlete.personal_name = personal_name if personal_name else None
+        athlete.pronouns = request.form.get("pronouns", "").strip() or None
         if personal_name:
             athlete.normalized_personal_name = normalize(personal_name)
         else:

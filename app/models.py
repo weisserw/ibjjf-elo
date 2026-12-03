@@ -105,6 +105,7 @@ class Athlete(db.Model):
     country_note_pt = Column(String, nullable=True)
     profile_image_saved_at = Column(TIMESTAMP(timezone=True), nullable=True)
     personal_name = Column(String, nullable=True)
+    pronouns = Column(String, nullable=True)
     normalized_personal_name = Column(String, nullable=True)
     slug = Column(String, nullable=False)
     normalized_name_tsvector = Column(SqliteTSVECTOR, nullable=True)

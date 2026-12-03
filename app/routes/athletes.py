@@ -604,6 +604,7 @@ def get_athlete_data(
         "slug": athlete.slug,
         "instagram_profile": athlete.instagram_profile,
         "personal_name": athlete.personal_name,
+        "pronouns": athlete.pronouns,
         "nickname_translation": athlete.nickname_translation,
         "bjjheroes_link": athlete.bjjheroes_link,
         "instagram_profile_photo_url": None,

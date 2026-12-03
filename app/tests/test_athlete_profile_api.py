@@ -38,6 +38,7 @@ class AthleteProfileApiTestCase(TestDbMixin, unittest.TestCase):
             normalized_name="test athlete",
             slug="test-athlete",
             country="US",
+            pronouns="they/them",
         )
         other_athlete = Athlete(
             name="Other Athlete",
@@ -258,6 +259,7 @@ class AthleteProfileApiTestCase(TestDbMixin, unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["athlete"]["name"], "Test Athlete")
+        self.assertEqual(data["athlete"]["pronouns"], "they/them")
         self.assertEqual(data["athlete"]["belt"], BLACK)
         self.assertEqual(len(data["ranks"]), 1)
         self.assertEqual(len(data["registrations"]), 1)
@@ -343,6 +345,7 @@ class AthleteProfileApiTestCase(TestDbMixin, unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["mediaCoverage"], [])
+        self.assertIsNone(data["athlete"]["pronouns"])
 
     def test_profile_skips_abbreviated_registrations_for_other_surnames(self):
         with self.app_module.app.app_context():

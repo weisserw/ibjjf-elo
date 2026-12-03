@@ -187,6 +187,10 @@ coverage titles. The server limits title fetches with `MAX_MEDIA_TITLE_SCAN_BYTE
   resolved abbreviated Juvenile rows.
 - `Athlete.personal_name` / `normalized_personal_name`: display/search name
   usually sourced from Instagram or admin edits.
+- `Athlete.pronouns`: optional free-text profile metadata, edited on the admin
+  athlete page and returned in the profile API. Non-empty pronouns appear below
+  the full-name row (or below the main identity rows when no full-name row is
+  shown). Admin edits trim whitespace and store blank values as null.
 - `Athlete.hide_full_name`: when true and `personal_name` exists, APIs expose
   the personal name as `name` and suppress `personal_name`.
 - `Athlete.instagram_profile`: stored as a bare username. The admin edit route

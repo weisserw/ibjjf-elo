@@ -41,6 +41,7 @@ interface Athlete {
   country_note: string | null;
   country_note_pt: string | null;
   personal_name: string | null;
+  pronouns: string | null;
   nickname_translation: string | null;
   bjjheroes_link: string | null;
   instagram_profile_photo_url: string | null;
@@ -662,6 +663,11 @@ function Athlete() {
               </h2>
             )
           }
+          {athlete.pronouns && (
+            <p className="subtitle is-6 mt-0 mb-3 athlete-pronouns">
+              {t("Pronouns")}: {athlete.pronouns}
+            </p>
+          )}
           {athlete.nickname_translation && (
             <h2 className="subtitle is-6 mt-0 mb-3 athlete-nickname-translation">
               <span>{t("Nickname Translation")}: "{athlete.nickname_translation}"</span>

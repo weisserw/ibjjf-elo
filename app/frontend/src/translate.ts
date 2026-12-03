@@ -393,6 +393,7 @@ const translations = {
     "Tier 1: Awarded to athletes in the 98th percentile or above.": "Nível 1: Concedido a atletas no percentil 98 ou acima.",
     "Upcoming Events": "Próximos Eventos",
     "Full Name": "Nome Completo",
+    "Pronouns": "Pronomes",
     "Nickname Translation": "Tradução do Apelido",
     "Earned Medals": "Medalhas Conquistadas",
     "All Medals": "Todas as Medalhas",

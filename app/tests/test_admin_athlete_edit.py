@@ -80,6 +80,21 @@ class AdminAthleteEditTestCase(unittest.TestCase):
         self.assertEqual(name, "José da Silva")
         self.assertEqual(normalized_name, normalize("José da Silva"))
 
+    def test_edit_pronouns_persists_and_can_be_cleared(self):
+        for submitted, expected in (("  they/them  ", "they/them"), ("   ", None)):
+            response = self.client.post(
+                f"/athlete_edit?id={self.athlete_id}",
+                data={"name": "Original Name", "pronouns": submitted},
+            )
+            self.assertEqual(response.status_code, 200)
+            db.session.expire_all()
+            self.assertEqual(
+                db.session.get(Athlete, self.athlete_id).pronouns, expected
+            )
+            page = self.client.get(f"/athlete_edit?id={self.athlete_id}")
+            self.assertIn(b'name="pronouns"', page.data)
+            self.assertIn(f'value="{expected or ""}"'.encode(), page.data)
+
     def test_add_athlete_creates_searchable_row_and_redirects(self):
         response = self.client.post("/athletes", data={"name": "  José da Silva  "})
 

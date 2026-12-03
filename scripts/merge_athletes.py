@@ -25,6 +25,7 @@ PROFILE_FIELDS = (
     "country_note",
     "country_note_pt",
     "personal_name",
+    "pronouns",
     "normalized_personal_name",
     "nickname_translation",
     "bjjheroes_link",
