@@ -339,7 +339,7 @@ function Teams() {
             </div>
             {eventName && (
               <span
-                className="icon is-small clear-filter"
+                className="icon is-small clear-filter teams-event-clear"
                 onClick={() => {
                   setEventName('')
                   setEventNameFetch('')
@@ -384,7 +384,7 @@ function Teams() {
                 {t('competing athletes in this event to qualify.')}
               </p>
             )}
-            <table className="table is-fullwidth bracket-table">
+            <table className={`table is-fullwidth bracket-table teams-awards-table${teamsGroupBy === 'country' ? ' teams-country-table' : ' teams-team-table'}`}>
               <thead>
                 <tr>
                   <th className="has-text-centered">{t('Place')}</th>

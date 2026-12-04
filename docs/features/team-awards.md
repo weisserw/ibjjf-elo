@@ -80,6 +80,16 @@ participation. Country results have no result cap; countries must still meet
 eligibility requirements. Ties sort by win percentage,
 average defeated rating, then name.
 
+## Mobile awards tables
+
+The event team and country tables use fixed column widths and compact cell padding on
+screens up to 768px wide. Headers use smaller text, with a wider, nonwrapping
+Place column to prevent the label breaking across lines.
+Team names, country names, and other column headings wrap so all six
+statistics columns fit the available width. Desktop tables retain their existing layout.
+At widths of 375px and below, team tables further reduce header and body
+text and horizontal padding for narrow phones.
+
 ## Tests
 
 - `app/tests/test_awards_team_mappings_api.py`: merged eligibility, exact/glob

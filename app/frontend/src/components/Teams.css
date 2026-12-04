@@ -59,3 +59,61 @@
   margin-top: 0;
   align-self: center;
 }
+
+@media screen and (max-width: 768px) {
+  .teams-event-clear {
+    background-color: #fff;
+  }
+
+  .table.teams-awards-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .table.teams-awards-table th,
+  .table.teams-awards-table td {
+    padding: 0.45rem 0.2rem;
+  }
+
+  .teams-awards-table th {
+    font-size: 0.7rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .teams-awards-table th:nth-child(1) {
+    width: 12%;
+    white-space: nowrap;
+  }
+  .teams-awards-table th:nth-child(2) { width: 26%; }
+  .teams-awards-table th:nth-child(3) { width: 11%; }
+  .teams-awards-table th:nth-child(4) { width: 17%; }
+  .teams-awards-table th:nth-child(5) { width: 19%; }
+  .teams-awards-table th:nth-child(6) { width: 15%; }
+
+  .teams-team-table td:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+
+  .teams-country-table .teams-country-link {
+    max-width: 100%;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media screen and (max-width: 375px) {
+  .table.teams-team-table {
+    font-size: 0.75rem;
+  }
+
+  .table.teams-team-table th,
+  .table.teams-team-table td {
+    padding: 0.4rem 0.1rem;
+  }
+
+  .table.teams-team-table th {
+    font-size: 0.65rem;
+  }
+
+}
