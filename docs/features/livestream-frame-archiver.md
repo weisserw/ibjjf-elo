@@ -67,9 +67,12 @@ clients expanded by `default`. This is a list of extraction clients, not a
 download-failure retry policy. Operators can override it with
 `YTDLP_EXTRACTOR_ARGS` when YouTube client behavior changes.
 
-The worker dependency is pinned to yt-dlp `2026.10.10.233141.dev0`, a specific
-nightly containing the Samsung TV client fix for non-embeddable videos marked
-made for kids. The August stable release fixed Android VR media 403 failures,
+The worker dependency is pinned to yt-dlp `2026.11.23`. This release changes
+the default challenge-solving JavaScript player variant to `tv`, fixing the
+`a.addOnDisposeCallback is not a function` n-challenge failure seen with the
+previous pin. See [the upstream fix](https://github.com/yt-dlp/yt-dlp/pull/18124).
+It also includes the Samsung TV client fix for non-embeddable videos marked
+made for kids that motivated the previous nightly pin. The August stable release fixed Android VR media 403 failures,
 but its VisionOS client and broken TV fallback still left these videos with
 `Video unavailable`. With a working JS runtime, `default` now includes
 `tv_samsung`; keep Node and the EJS component available. No account cookies
