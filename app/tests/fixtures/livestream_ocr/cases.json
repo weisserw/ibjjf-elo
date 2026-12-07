@@ -1,5 +1,53 @@
 [
   {
+    "id": "compressed_score_one_310_000",
+    "score_image": "score_new_310_000.jpg",
+    "timer_image": "timer_running.jpg",
+    "expected": {
+      "scoreboard_state": "visible",
+      "top_points": 3,
+      "top_advantages": 1,
+      "top_penalties": 0,
+      "bottom_points": 0,
+      "bottom_advantages": 0,
+      "bottom_penalties": 0,
+      "timer_state": "running",
+      "timer_value": "5:00"
+    }
+  },
+  {
+    "id": "small_serif_timer_0144",
+    "score_image": "score_000_000.jpg",
+    "timer_image": "timer_new_0144.jpg",
+    "expected": {
+      "scoreboard_state": "visible",
+      "top_points": 0,
+      "top_advantages": 0,
+      "top_penalties": 0,
+      "bottom_points": 0,
+      "bottom_advantages": 0,
+      "bottom_penalties": 0,
+      "timer_state": "running",
+      "timer_value": "1:44"
+    }
+  },
+  {
+    "id": "small_serif_timer_0344",
+    "score_image": "score_000_000.jpg",
+    "timer_image": "timer_new_0344.jpg",
+    "expected": {
+      "scoreboard_state": "visible",
+      "top_points": 0,
+      "top_advantages": 0,
+      "top_penalties": 0,
+      "bottom_points": 0,
+      "bottom_advantages": 0,
+      "bottom_penalties": 0,
+      "timer_state": "running",
+      "timer_value": "3:44"
+    }
+  },
+  {
     "id": "small_serif_timer_0309",
     "score_image": "score_000_000.jpg",
     "timer_image": "timer_new_0309.jpg",

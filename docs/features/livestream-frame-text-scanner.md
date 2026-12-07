@@ -296,16 +296,16 @@ Relevant tests live in `app/tests/test_livestream_frame_text_scan.py`:
 - `ScanLivestreamFrameTextAdminApiStateTestCase`: replay-safe client retries and one-shot claim behavior.
 - `ScanLivestreamFrameTextWorkerTestCase`: CLI worker behavior and parser/name OCR logic.
 - `LivestreamFrameTextOcrFixtureTestCase`: expensive OCR fixture coverage under `app/tests/fixtures/livestream_ocr`.
-  `scoreboard_cases.json` explicitly golden-tests all 101 scoreboard/name fixtures
+  `scoreboard_cases.json` explicitly golden-tests all 102 scoreboard/name fixtures
   and is set-equal to the fixture globs. Its coverage includes reviewed cell
   annotations, layout/segmentation contracts, every decimal digit, the malformed
   fail-closed case, and corpus-wide padding, translation, scaling, and JPEG
   invariance. `cases.json` remains the combined parser integration manifest and is
   checked against the score-only manifest. `timer_cases.json` golden-tests every
   timer fixture and is checked against both the fixture filesystem and combined
-  parser manifest. All 42 timer fixtures, including blank negatives, are checked
+  parser manifest. All 44 timer fixtures, including blank negatives, are checked
   at original size, with padding, at 0.75x/1.25x scale, and after JPEG compression
-  at qualities 75 and 90 (252 readings). Timer coverage also includes a non-digit
+  at qualities 75 and 90 (264 readings). Timer coverage also includes a non-digit
   structural negative case.
 - `LivestreamFrameTextScanAdminApiTestCase`: admin and worker JSON endpoint behavior.
 
@@ -346,6 +346,11 @@ Git history shows this area is sensitive to OCR edge cases and workflow/status h
   must still pass the narrow-width check. This keeps `new_score_1130_000.jpg`
   reading `11,3,0 / 0,0,0` rather than `31,3,0 / 0,0,0`, including scaled
   variants where the compressed `1` instead matched a `7` template.
+  In `score_new_310_000.jpg`, the top advantage `1` occupies six columns
+  across eleven rows and previously exceeded the narrow-digit aspect cutoff,
+  falling through to a `9` template. The aspect allowance now includes that
+  raster size while retaining the continuous-stem shape check. The fixture
+  reads `3,1,0 / 0,0,0` in the golden transform corpus and parser integration.
   The paired `new_score_1000_000` fixtures retain `10` as well. In the second
   frame's reduced-scale variant, a zero narrowly matches an eight template;
   one centered counter and a near-equal zero template resolve that ambiguity
@@ -385,6 +390,12 @@ Git history shows this area is sensitive to OCR edge cases and workflow/status h
   typical digit heights. The structural confidence cutoff remains unchanged;
   both fixtures participate in the full timer transform corpus and parser
   integration cases.
+  Adjacent serif fours in `timer_new_0144.jpg` and `timer_new_0344.jpg`
+  touch at their crossbars, producing one component too wide for a digit.
+  A component roughly two digits wide can be split at a thin central bridge
+  confined to the lower-middle crossbar, with full-height ink on both sides.
+  Normal layout and template checks still apply. Both fixtures read as running
+  `1:44` and `3:44` throughout the timer transform corpus.
   The six additional small-serif fixtures cover warm `0:31`, `0:54`, `0:55`
   and stopped `2:12`, `2:27`, `3:09`. Warm masks now use connected weak-pixel
   support, just as green masks do, and reconnect nearby detached lower strokes

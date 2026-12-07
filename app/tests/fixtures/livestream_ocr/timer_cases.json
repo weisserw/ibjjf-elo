@@ -1,4 +1,6 @@
 [
+  {"fixture": "timer_new_0144.jpg", "state": "running", "value": "1:44"},
+  {"fixture": "timer_new_0344.jpg", "state": "running", "value": "3:44"},
   {"fixture": "timer_new_0309.jpg", "state": "running", "value": "3:09"},
   {"fixture": "timer_new_stopped_0043.jpg", "state": "stopped", "value": "0:43"},
   {"fixture": "timer_new_0031.jpg", "state": "running", "value": "0:31"},

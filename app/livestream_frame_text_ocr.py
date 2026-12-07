@@ -925,10 +925,11 @@ def _score_mask_looks_like_one(mask) -> bool:
 def _score_digit_entry_looks_like_one(entry: ScoreDigitMask) -> bool:
     # Narrow penalty cells can be only twice the width of a 1. Check the
     # digit's own aspect ratio too, while retaining the stem-shape requirement.
+    # Small compressed ones can occupy six columns across eleven rows.
     return bool(
         (
             entry.width <= int(entry.image_width * 0.42)
-            or entry.width <= entry.height * 0.5
+            or entry.width <= entry.height * 0.55
         )
         and _score_mask_looks_like_one(entry.mask)
     )
@@ -1320,6 +1321,33 @@ class TimerLocator:
 
     def _clean_foreground_mask(self, mask):
         mask = mask.copy()
+        # Adjacent serif fours can touch at their crossbars. Separate a thin
+        # central bridge only in a component roughly two digits wide; the
+        # resulting digits still have to pass all layout/template checks.
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(
+            mask.astype("uint8"), 8
+        )
+        for index in range(1, count):
+            x, y, width, height, _ = stats[index]
+            if height < self.MIN_COMPONENT_HEIGHT or not 1.2 <= width / height <= 2.1:
+                continue
+            component = labels[y : y + height, x : x + width] == index
+            columns = component.sum(axis=0)
+            start, end = int(width * 0.4), int(width * 0.6) + 1
+            seam = start + int(np.argmin(columns[start:end]))
+            bridge_rows = np.flatnonzero(component[:, seam])
+            halves = (component[:, :seam], component[:, seam + 1 :])
+            if (
+                0 < len(bridge_rows) <= height * 0.22
+                and bridge_rows.min() >= height * 0.5
+                and bridge_rows.max() <= height * 0.85
+                and all(
+                    np.any(half[: max(1, height // 8)])
+                    and np.any(half[-max(1, height // 8) :])
+                    for half in halves
+                )
+            ):
+                mask[y : y + height, x + seam] = False
         # A timer-frame edge can join several otherwise valid digits. Detect
         # dense rows inside unusually wide connected components so padding or
         # crop width cannot change whether the artifact is removed.

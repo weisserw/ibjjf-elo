@@ -2699,7 +2699,7 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
         }
 
         self.assertEqual(manifest["version"], 1)
-        self.assertEqual(len(manifest_names), 101)
+        self.assertEqual(len(manifest_names), 102)
         self.assertEqual(manifest_names, fixture_names)
         self.assertEqual(len(manifest_names), len(manifest["cases"]))
 
@@ -3524,6 +3524,8 @@ class LivestreamFrameTextOcrFixtureTestCase(unittest.TestCase):
         text_ocr.validate_ocr_engines("fixed_digit", "none")
         reader = text_ocr.TimerDigitReader()
         for fixture, value, digits in (
+            ("timer_new_0144.jpg", "1:44", [0, 1, 4, 4]),
+            ("timer_new_0344.jpg", "3:44", [0, 3, 4, 4]),
             ("timer_new_0351.jpg", "3:51", [0, 3, 5, 1]),
             ("timer_new_0459.jpg", "4:59", [0, 4, 5, 9]),
         ):
