@@ -580,7 +580,7 @@ def compute_ratings(
     blue_winner: bool,
     blue_note: str,
     blue_team_id: str,
-    suspensions: Dict[str, Suspension],
+    suspensions: Dict[str, list[Suspension]],
     is_final: bool,
     canonical_team_names=None,
 ) -> Tuple[
@@ -675,18 +675,13 @@ def compute_ratings(
         db, event_id, happened_at, division, red_athlete_id, blue_athlete_id
     )
 
-    red_suspension = suspensions.get(red_athlete_id)
-    blue_suspension = suspensions.get(blue_athlete_id)
-
-    red_was_suspended = (
-        red_suspension is not None
-        and red_suspension.start_date <= happened_at
-        and red_suspension.end_date >= happened_at
+    red_was_suspended = any(
+        suspension.start_date <= happened_at <= suspension.end_date
+        for suspension in suspensions.get(red_athlete_id, [])
     )
-    blue_was_suspended = (
-        blue_suspension is not None
-        and blue_suspension.start_date <= happened_at
-        and blue_suspension.end_date >= happened_at
+    blue_was_suspended = any(
+        suspension.start_date <= happened_at <= suspension.end_date
+        for suspension in suspensions.get(blue_athlete_id, [])
     )
 
     # calculate the new ratings

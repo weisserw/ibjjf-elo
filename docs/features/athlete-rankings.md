@@ -192,6 +192,12 @@ Do not run OCR tests for ranking-only changes.
 
 ## Regression History
 
+- Recalculation retains every suspension period for each athlete and checks
+  match timestamps against all periods, with inclusive endpoints. Previously,
+  loading a second suspension overwrote the first in memory, allowing wins
+  during the earlier period to be rated. `test_suspension_ratings.py` covers
+  both periods, the gap, endpoints, and targeted athlete recomputation.
+
 - The Upcoming filter uses registration event end dates, matching the tournament
   button so athletes in ongoing tournaments remain visible until the event ends.
   `test_upcoming_matches_registration_button` covers future, ongoing, and ended

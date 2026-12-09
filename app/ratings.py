@@ -74,7 +74,7 @@ def recompute_all_ratings(
                 .first()
             )
             if athlete is not None:
-                suspensions_by_id[athlete.id] = suspension
+                suspensions_by_id.setdefault(athlete.id, []).append(suspension)
 
         with Bar(
             f'Recomputing athlete {"gi" if gi else "no-gi"} ratings',
