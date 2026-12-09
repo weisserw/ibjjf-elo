@@ -1,0 +1,58 @@
+.team-elite-badge {
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+@media screen and (max-width: 768px) {
+  .team-box {
+    padding: 0.75rem;
+  }
+
+  .team-elites-table {
+    table-layout: fixed;
+    font-size: 0.75rem;
+  }
+
+  .team-elites-table th,
+  .team-elites-table td {
+    padding: 0.4rem 0.2rem;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  .team-elites-table .team-icons {
+    width: 48px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .team-icons .name-subinfo {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .team-icons .country-flag {
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }
+
+  .team-elites-table .team-belt {
+    width: 32px;
+  }
+
+  .team-elites-table .team-current-team {
+    width: 28%;
+  }
+
+  .team-elites-table .team-rating {
+    width: 44px;
+    white-space: nowrap;
+  }
+
+  .team-elite-badge {
+    width: 18px;
+    height: 18px;
+    margin-right: 4px;
+  }
+}

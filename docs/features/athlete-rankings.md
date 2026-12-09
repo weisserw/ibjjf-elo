@@ -15,6 +15,18 @@ The main ranking table is `EloTable.tsx`. The same data also appears in athlete
 profiles, bracket registration rows, live/archive bracket competitor rows, and
 batch athlete lookups used by integrations.
 
+The team elite view (`/team/:slug`, `Team.tsx`) shows country flags and
+Instagram links after athlete names using the shared `NameInfo` component.
+`GET /api/teams/<team_slug>` includes `instagram_profile`, `profile_image_url`, `country`,
+`country_note`, and `country_note_pt` for each elite competitor; missing values
+remain null and omit the corresponding icon. Athletes with saved photos use the
+shared Instagram photo tooltip on desktop and mobile; without a photo, icons
+link directly to Instagram. Photo URLs use the shared S3 signing helper.
+On mobile, icons sit side by side in their own column; compact cell spacing,
+smaller badges/text, and wrapping athlete/team names keep the table within the
+screen. Desktop icons remain beside names. `app/tests/test_teams_api.py` covers
+these identity fields.
+
 ## Main Code Paths
 
 - `app/ratings.py` is the recomputation entry point. It recalculates match

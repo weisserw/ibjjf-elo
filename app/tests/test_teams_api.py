@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -65,6 +66,11 @@ class TeamsApiTestCase(TestDbMixin, unittest.TestCase):
             name="Elite Medal",
             normalized_name=normalize("Elite Medal"),
             slug="elite-medal",
+            instagram_profile="elite_medal",
+            profile_image_saved_at=datetime(2024, 1, 1),
+            country="br",
+            country_note="Represents Brazil",
+            country_note_pt="Representa o Brasil",
         )
         elite_from_match = Athlete(
             name="Elite Match",
@@ -305,7 +311,12 @@ class TeamsApiTestCase(TestDbMixin, unittest.TestCase):
     def setUp(self):
         self.client = self.app_module.app.test_client()
 
-    def test_team_elites_lookup_from_slug_and_mappings(self):
+    @patch("routes.teams.get_s3_client")
+    @patch(
+        "routes.teams.get_public_photo_url",
+        return_value="https://example.test/photo.jpg",
+    )
+    def test_team_elites_lookup_from_slug_and_mappings(self, photo_url, s3_client):
         response = self.client.get("/api/teams/alliance-jiu-jitsu")
         self.assertEqual(response.status_code, 200)
 
@@ -318,6 +329,25 @@ class TeamsApiTestCase(TestDbMixin, unittest.TestCase):
 
         percentiles = [row["percentile"] for row in data["elite_competitors"]]
         self.assertEqual(percentiles, [0.09, 0.01])
+
+        medal, match = data["elite_competitors"]
+        self.assertEqual(medal["instagram_profile"], "elite_medal")
+        self.assertEqual(medal["profile_image_url"], "https://example.test/photo.jpg")
+        self.assertIsNone(match["profile_image_url"])
+        s3_client.assert_called_once_with()
+        photo_url.assert_called_once()
+        self.assertEqual(photo_url.call_args.args[0], s3_client.return_value)
+        self.assertEqual(photo_url.call_args.args[1].athlete_slug, "elite-medal")
+        self.assertEqual(medal["country"], "br")
+        self.assertEqual(medal["country_note"], "Represents Brazil")
+        self.assertEqual(medal["country_note_pt"], "Representa o Brasil")
+        for field in (
+            "instagram_profile",
+            "country",
+            "country_note",
+            "country_note_pt",
+        ):
+            self.assertIsNone(match[field])
 
         current_teams_by_name = {
             row["athlete_name"]: row["current_team"]

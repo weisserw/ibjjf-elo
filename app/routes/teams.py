@@ -5,6 +5,7 @@ from extensions import db
 from constants import NON_ELITE_BELTS, belt_order
 from team_name_mapping import load_team_name_mappings, resolve_dupe_team_name
 from normalize import normalize
+from photos import get_public_photo_url, get_s3_client
 from models import (
     Athlete,
     AthleteRating,
@@ -134,10 +135,15 @@ def get_team(team_slug):
 
     elite_competitors = (
         db.session.query(
-            Athlete.id.label("athlete_id"),
+            Athlete.id,
             Athlete.name.label("athlete_name"),
             Athlete.personal_name.label("personal_name"),
             Athlete.slug.label("athlete_slug"),
+            Athlete.instagram_profile,
+            Athlete.profile_image_saved_at,
+            Athlete.country,
+            Athlete.country_note,
+            Athlete.country_note_pt,
             best_adult_rating.c.percentile.label("percentile"),
             best_adult_rating.c.rating.label("rating"),
             best_adult_rating.c.belt.label("belt"),
@@ -165,7 +171,7 @@ def get_team(team_slug):
         e for e in elite_competitors if round(e.percentile * 100) <= 10
     ]
 
-    athlete_ids = [competitor.athlete_id for competitor in elite_competitors]
+    athlete_ids = [competitor.id for competitor in elite_competitors]
     athlete_names = [competitor.athlete_name for competitor in elite_competitors]
 
     upcoming_registration_rows = (
@@ -231,6 +237,12 @@ def get_team(team_slug):
         .all()
     }
 
+    s3_client = (
+        get_s3_client()
+        if any(competitor.profile_image_saved_at for competitor in elite_competitors)
+        else None
+    )
+
     return jsonify(
         {
             "team_name": team.name,
@@ -239,13 +251,22 @@ def get_team(team_slug):
                     "athlete_name": competitor.athlete_name,
                     "personal_name": competitor.personal_name,
                     "athlete_slug": competitor.athlete_slug,
+                    "instagram_profile": competitor.instagram_profile,
+                    "profile_image_url": (
+                        get_public_photo_url(s3_client, competitor)
+                        if competitor.profile_image_saved_at
+                        else None
+                    ),
+                    "country": competitor.country,
+                    "country_note": competitor.country_note,
+                    "country_note_pt": competitor.country_note_pt,
                     "percentile": competitor.percentile,
                     "rating": competitor.rating,
                     "belt": competitor.belt,
                     "current_team": registration_team_by_name.get(
                         competitor.athlete_name
                     )
-                    or latest_match_team_by_id.get(competitor.athlete_id),
+                    or latest_match_team_by_id.get(competitor.id),
                 }
                 for competitor in elite_competitors
             ],
