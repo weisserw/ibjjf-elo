@@ -48,6 +48,17 @@ these identity fields.
 
 ## Generation Flow
 
+Promotion adjustments are shared by match recomputation and profile/API ratings;
+the ranking SQL applies the same rule. One-belt promotions add 140 points for a
+color belt or 95 for black. Multi-belt promotions use the greater of the new
+belt/age default and the previous rating plus all intervening promotion bonuses.
+White-to-blue counts as one step, skipping children's belts (white-to-purple
+counts as two). Registration and manual promotions also support multi-belt jumps
+on ranking boards. Promotion notes show the actual rating increase. Existing
+stored match ratings and boards require recomputation to adopt this rule.
+Regression coverage: `test_elo.py` compares match, profile and ranking SQL
+adjustments across adult belts, ages and ratings above/below the default.
+
 `app/ratings.py:recompute_all_ratings` iterates matches in chronological order
 for gi/no-gi, writes `MatchParticipant.start_rating`, `end_rating`,
 `start_match_count`, `end_match_count`, and rating notes, then regenerates the

@@ -19,6 +19,7 @@ from elo import (
     RATING_VERY_IMMATURE_COUNT,
     COLOR_PROMOTION_RATING_BUMP,
     BLACK_PROMOTION_RATING_BUMP,
+    DEFAULT_RATINGS,
 )
 import logging
 
@@ -29,6 +30,34 @@ def _public_age_sql(alias: str) -> str:
     return (
         f"CASE WHEN {alias}.age IN (:JUVENILE, :JUVENILE_1, :JUVENILE_2) "
         f"THEN :JUVENILE ELSE {alias}.age END"
+    )
+
+
+def _promotion_rating_sql(alias: str, age: str) -> str:
+    previous_belt = (
+        f"CASE {alias}.belt WHEN 'WHITE' THEN 1 WHEN 'BLUE' THEN 2 "
+        "WHEN 'PURPLE' THEN 3 WHEN 'BROWN' THEN 4 ELSE 5 END"
+    )
+    steps = f"(pm.belt_num - ({previous_belt}))"
+    promoted = (
+        f"{alias}.end_rating + {steps} * :COLOR_PROMOTION_RATING_BUMP "
+        "+ CASE WHEN pm.belt = 'BLACK' "
+        "THEN :BLACK_PROMOTION_RATING_BUMP - :COLOR_PROMOTION_RATING_BUMP ELSE 0 END"
+    )
+    # Generate the SQL default table from the same configuration as match/profile ratings.
+    defaults = (
+        "CASE pm.belt "
+        + " ".join(
+            f"WHEN '{belt}' THEN CASE {age} "
+            + " ".join(f"WHEN '{a}' THEN {rating}" for a, rating in ages.items())
+            + f" ELSE {alias}.end_rating END"
+            for belt, ages in DEFAULT_RATINGS.items()
+        )
+        + f" ELSE {alias}.end_rating END"
+    )
+    return (
+        f"CASE WHEN {steps} > 1 AND ({defaults}) > ({promoted}) "
+        f"THEN {defaults} ELSE {promoted} END"
     )
 
 
@@ -527,8 +556,7 @@ def create_ratings_tables(
             registration_promoted_ratings AS (
                 SELECT
                     rb.athlete_id,
-                    rb.end_rating + CASE WHEN pm.belt = 'BLACK' THEN :BLACK_PROMOTION_RATING_BUMP
-                                        ELSE :COLOR_PROMOTION_RATING_BUMP END AS end_rating,
+                    {_promotion_rating_sql('rb', 'rpw.age')} AS end_rating,
                     rb.end_match_count,
                     rpw.gender,
                     rpw.age,
@@ -546,12 +574,11 @@ def create_ratings_tables(
                                         WHEN rb.belt = 'BLUE' THEN 2
                                         WHEN rb.belt = 'PURPLE' THEN 3
                                         WHEN rb.belt = 'BROWN' THEN 4
-                                        ELSE 5 END = 1
+                                        ELSE 5 END > 0
                 UNION
                 SELECT
                     rb.athlete_id,
-                    rb.end_rating + CASE WHEN pm.belt = 'BLACK' THEN :BLACK_PROMOTION_RATING_BUMP
-                                        ELSE :COLOR_PROMOTION_RATING_BUMP END AS end_rating,
+                    {_promotion_rating_sql('rb', 'rpw.age')} AS end_rating,
                     rb.end_match_count,
                     rpw.gender,
                     rpw.age,
@@ -569,13 +596,12 @@ def create_ratings_tables(
                                         WHEN rb.belt = 'BLUE' THEN 2
                                         WHEN rb.belt = 'PURPLE' THEN 3
                                         WHEN rb.belt = 'BROWN' THEN 4
-                                        ELSE 5 END = 1
+                                        ELSE 5 END > 0
             ),
             fallback_promoted_ratings AS (
                 SELECT
                     r.athlete_id,
-                    r.end_rating + CASE WHEN pm.belt = 'BLACK' THEN :BLACK_PROMOTION_RATING_BUMP
-                                        ELSE :COLOR_PROMOTION_RATING_BUMP END AS end_rating,
+                    {_promotion_rating_sql('r', 'r.age')} AS end_rating,
                     r.end_match_count,
                     r.gender,
                     r.age,
@@ -589,7 +615,7 @@ def create_ratings_tables(
                                         WHEN r.belt = 'BLUE' THEN 2
                                         WHEN r.belt = 'PURPLE' THEN 3
                                         WHEN r.belt = 'BROWN' THEN 4
-                                        ELSE 5 END = 1
+                                        ELSE 5 END > 0
             ),
             promoted_ratings AS (
                 SELECT * FROM registration_promoted_ratings

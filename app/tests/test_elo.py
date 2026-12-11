@@ -2,6 +2,7 @@ import os
 import sys
 import unittest
 import uuid
+import sqlite3
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from constants import ADULT, BLACK, BROWN, PURPLE, BLUE, WHITE, MASTER_1, MASTER_8
 from elo import (
     DEFAULT_RATINGS,
+    apply_promotion_rating_bump,
     CLOSEOUT_NOTE,
     compute_ratings,
     RATING_VERY_IMMATURE_COUNT,
@@ -21,6 +23,84 @@ from elo import (
     rating_top_percent,
 )
 from ratings import normalize_target_athlete_id, normalize_target_athlete_ids
+from current import _promotion_rating_sql
+
+
+class PromotionRatingTestCase(unittest.TestCase):
+    def test_promotion_ratings_match_across_consumers(self):
+        from routes.athletes import _apply_promotion_rating_bump
+
+        belts = [WHITE, BLUE, PURPLE, BROWN, BLACK]
+        with sqlite3.connect(":memory:") as connection:
+            for start, from_belt in enumerate(belts):
+                for end in range(start + 1, len(belts)):
+                    to_belt = belts[end]
+                    for age in (ADULT, MASTER_1, MASTER_8):
+                        for rating in (900.0, 1700.25, 2300.0):
+                            with self.subTest(
+                                from_belt=from_belt,
+                                to_belt=to_belt,
+                                age=age,
+                                rating=rating,
+                            ):
+                                expected = (
+                                    rating
+                                    + (end - start) * 140
+                                    - (45 if to_belt == BLACK else 0)
+                                )
+                                if end - start > 1:
+                                    expected = max(
+                                        DEFAULT_RATINGS[to_belt][age], expected
+                                    )
+                                self.assertEqual(
+                                    expected,
+                                    apply_promotion_rating_bump(
+                                        rating, from_belt, to_belt, age
+                                    ),
+                                )
+                                self.assertEqual(
+                                    expected,
+                                    _apply_promotion_rating_bump(
+                                        rating, from_belt, to_belt, age
+                                    ),
+                                )
+                                last = SimpleNamespace(
+                                    end_rating=rating,
+                                    match=SimpleNamespace(
+                                        division=SimpleNamespace(
+                                            belt=from_belt, age=age
+                                        )
+                                    ),
+                                )
+                                actual, note = compute_start_rating(
+                                    SimpleNamespace(belt=to_belt, age=age),
+                                    last,
+                                    True,
+                                    10,
+                                )
+                                self.assertEqual(expected, actual)
+                                self.assertIn(f"(+{expected - rating})", note)
+                                sql = _promotion_rating_sql("r", "r.age")
+                                actual_sql = connection.execute(
+                                    f"SELECT {sql} FROM (SELECT :rating AS end_rating, :from_belt AS belt, :age AS age) r CROSS JOIN (SELECT :to_belt AS belt, :belt_num AS belt_num) pm",
+                                    dict(
+                                        rating=rating,
+                                        from_belt=from_belt,
+                                        to_belt=to_belt,
+                                        age=age,
+                                        belt_num=end + 1,
+                                        COLOR_PROMOTION_RATING_BUMP=140,
+                                        BLACK_PROMOTION_RATING_BUMP=95,
+                                    ),
+                                ).fetchone()[0]
+                                self.assertAlmostEqual(expected, actual_sql)
+
+    def test_no_promotion_preserves_rating(self):
+        for from_belt, to_belt in ((BLACK, BROWN), (BLUE, BLUE), (None, BLACK)):
+            self.assertEqual(
+                1700, apply_promotion_rating_bump(1700, from_belt, to_belt, ADULT)
+            )
+        self.assertIsNone(apply_promotion_rating_bump(None, BLUE, BLACK, ADULT))
 
 
 class CloseoutRatingTestCase(unittest.TestCase):
