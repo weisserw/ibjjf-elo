@@ -79,7 +79,7 @@ class PromotionRatingTestCase(unittest.TestCase):
                                     10,
                                 )
                                 self.assertEqual(expected, actual)
-                                self.assertIn(f"(+{expected - rating})", note)
+                                self.assertIn(f"(+{expected - rating:.0f})", note)
                                 sql = _promotion_rating_sql("r", "r.age")
                                 actual_sql = connection.execute(
                                     f"SELECT {sql} FROM (SELECT :rating AS end_rating, :from_belt AS belt, :age AS age) r CROSS JOIN (SELECT :to_belt AS belt, :belt_num AS belt_num) pm",

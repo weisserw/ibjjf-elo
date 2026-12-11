@@ -486,7 +486,7 @@ def compute_start_rating(
             division.age,
         )
         promotion_rating_bump = start_rating - last_match.end_rating
-        rating_note = f"Promoted from {last_match.match.division.belt} to {division.belt} (+{promotion_rating_bump})"
+        rating_note = f"Promoted from {last_match.match.division.belt} to {division.belt} (+{promotion_rating_bump:.0f})"
     elif (
         age_progression_index(last_match.match.division.age)
         < age_progression_index(division.age)
